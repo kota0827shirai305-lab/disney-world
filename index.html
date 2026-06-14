@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Disney World 待ち時間</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="splash">
+    <span class="splash-mickey"></span>
+    <div class="splash-title">Disney World</div>
+    <div class="splash-dots"><i></i><i></i><i></i></div>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-glow"></div>
+      <div class="mdx-topbar">
+        <span class="mdx-mickey" aria-hidden="true"></span>
+        <span class="mdx-logo">Disney World</span>
+      </div>
+      <div class="park-select-wrap">
+        <select id="parkSelect" class="park-select" aria-label="パークを選択">
+          <!-- app.js が生成 -->
+        </select>
+      </div>
+    </header>
+
+    <div class="category-bar">
+      <select id="categorySelect" class="category-select" aria-label="表示するカテゴリ">
+        <option value="ATTRACTION">🎢 アトラクション</option>
+        <option value="SHOW">🎭 ショー・パレード</option>
+        <option value="RESTAURANT">🍴 レストラン</option>
+      </select>
+    </div>
+
+    <div class="toolbar">
+      <div class="status-line">
+        <span id="parkHours" class="park-hours"></span>
+        <span id="lastUpdated" class="last-updated">読み込み中…</span>
+      </div>
+      <div class="controls">
+        <label class="chip">
+          <input type="checkbox" id="openOnly" />
+          <span>営業中のみ</span>
+        </label>
+        <div class="chip select-chip">
+          <select id="sortBy" aria-label="並び順">
+            <option value="wait">待ち時間が長い順</option>
+            <option value="waitAsc">待ち時間が短い順</option>
+            <option value="name">名前順</option>
+          </select>
+        </div>
+        <button id="refreshBtn" class="refresh-btn" type="button" aria-label="更新">↻</button>
+      </div>
+    </div>
+
+    <main id="content" class="content">
+      <div class="loading">
+        <div class="spinner"></div>
+        <p>データを取得しています…</p>
+      </div>
+    </main>
+
+    <div id="mapView" class="map-view">
+      <div class="map-bar">
+        <div class="map-filters" id="mapFilters">
+          <button class="mf active" data-type="ATTRACTION" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.3"/><path d="M12 3v6.7M12 14.3V21M3 12h6.7M14.3 12H21M5.6 5.6l4.7 4.7M13.7 13.7l4.7 4.7M18.4 5.6l-4.7 4.7M10.3 13.7l-4.7 4.7"/></svg>アトラクション</button>
+          <button class="mf active" data-type="SHOW" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.3L12 15l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z"/><path d="M5.5 14l.7 1.8L8 16.5l-1.8.7L5.5 19l-.7-1.8L3 16.5l1.8-.7z"/></svg>パレード</button>
+          <button class="mf active" data-type="RESTAURANT" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7a2 2 0 0 0 4 0V3M8 10v11M16 3c-1.5 0-2.5 1.5-2.5 4s1 4 2.5 4M16 3v18"/></svg>レストラン</button>
+          <button id="locateBtn" class="mf locate-btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>現在地</button>
+        </div>
+        <span id="mapStatus" class="map-status"></span>
+      </div>
+      <div id="map"></div>
+    </div>
+
+    <footer class="app-footer">
+      <p>待ち時間 <a href="https://themeparks.wiki" target="_blank" rel="noopener">ThemeParks.wiki</a>／画像 <a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>｜60秒ごとに自動更新</p>
+    </footer>
+
+    <nav class="mdx-nav" id="mdxNav">
+      <button class="navitem active" data-action="home" type="button">
+        <span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.3"/><path d="M12 3v6.7M12 14.3V21M3 12h6.7M14.3 12H21M5.6 5.6l4.7 4.7M13.7 13.7l4.7 4.7M18.4 5.6l-4.7 4.7M10.3 13.7l-4.7 4.7"/></svg></span><span class="ni-tx">アトラクション</span>
+      </button>
+      <button class="navitem" data-action="dining" type="button">
+        <span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7a2 2 0 0 0 4 0V3M8 10v11M16 3c-1.5 0-2.5 1.5-2.5 4s1 4 2.5 4M16 3v18"/></svg></span><span class="ni-tx">レストラン</span>
+      </button>
+      <button class="navitem mickey" data-action="guide" type="button" aria-label="AI案内人">
+        <span class="mickey-head"></span>
+      </button>
+      <button class="navitem" data-action="entertainment" type="button">
+        <span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.3L12 15l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z"/><path d="M5.5 14l.7 1.8L8 16.5l-1.8.7L5.5 19l-.7-1.8L3 16.5l1.8-.7z"/></svg></span><span class="ni-tx">パレード</span>
+      </button>
+      <button class="navitem" data-action="map" type="button">
+        <span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.5-6.5-10A6.5 6.5 0 0 1 12 4.5 6.5 6.5 0 0 1 18.5 11c0 4.5-6.5 10-6.5 10z"/><circle cx="12" cy="11" r="2.3"/></svg></span><span class="ni-tx">マップ</span>
+      </button>
+    </nav>
+
+    <!-- AI案内人モーダル -->
+    <div id="guideModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>✨ AI案内人</h2>
+          <button id="closeGuideBtn" class="modal-close" type="button" aria-label="閉じる">×</button>
+        </div>
+        <p class="modal-lead">効率的な回り方を提案します。対象パーク・体験したいもの・体験済みのものを選んでください。</p>
+
+        <label class="guide-field">
+          <span>📍 今いるパーク</span>
+          <select id="guideParkSelect" class="category-select"></select>
+        </label>
+
+        <div id="guidePicker" class="guide-picker">
+          <div class="guide-loading">読み込み中…</div>
+        </div>
+
+        <button id="generatePlanBtn" class="generate-btn" type="button">🗺️ 効率プランを作成</button>
+
+        <div id="guideResult" class="guide-result"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="guide.js"></script>
+  <script src="map.js"></script>
+</body>
+</html>
